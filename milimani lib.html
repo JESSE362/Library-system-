@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Milimani Library System</title>
+    <style>
+        :root { --primary: #1e3a8a; --secondary: #3b82f6; --bg: #f8fafc; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 1100px; margin: auto; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: var(--primary); margin-bottom: 20px; }
+        .nav-tabs { display: flex; gap: 10px; border-bottom: 2px solid #e2e8f0; margin-bottom: 20px; }
+        .tab-btn { padding: 10px 20px; border: none; background: none; font-size: 16px; font-weight: bold; cursor: pointer; color: #64748b; }
+        .tab-btn.active { color: var(--primary); border-bottom: 3px solid var(--primary); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { margin-bottom: 5px; font-weight: 600; }
+        .form-group input, .form-group select { padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 14px; }
+        .btn { padding: 10px 15px; border: none; background: var(--primary); color: white; border-radius: 4px; cursor: pointer; font-weight: bold; margin-top: 10px; }
+        .btn:hover { background: var(--secondary); }
+        .btn-success { background: #10b981; }
+        .btn-warning { background: #f59e0b; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 10px; border: 1px solid #e2e8f0; text-align: left; font-size: 14px; }
+        th { background: #f1f5f9; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .badge-returned { background: #d1fae5; color: #065f46; }
+        .badge-lost { background: #fee2e2; color: #991b1b; }
+        .badge-cleared { background: #e0e7ff; color: #3730a3; }
+        .search-box { display: flex; gap: 10px; margin-bottom: 15px; }
+        .search-box input { flex: 1; padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>MILIMANI LIBRARY SYSTEM</h1>
+
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab('issue-tab')">Issue Textbook</button>
+        <button class="tab-btn" onclick="switchTab('return-tab')">Retrieval & Clearance</button>
+        <button class="tab-btn" onclick="switchTab('reports-tab')">System Reports</button>
+    </div>
+
+    <!-- TAB 1: ISSUE TEXTBOOK -->
+    <div id="issue-tab" class="tab-content active">
+        <form id="issueForm">
+            <div class="form-grid">
+                <div class="form-group"><label>Admission No:</label><input type="text" name="adm_no" required placeholder="e.g. 1234"></div>
+                <div class="form-group"><label>Learner Name:</label><input type="text" name="name" required placeholder="e.g. ALEX SCOT"></div>
+                <div class="form-group"><label>Grade:</label><input type="number" name="grade" required placeholder="e.g. 7"></div>
+                <div class="form-group"><label>Stream:</label><input type="text" name="stream" required placeholder="e.g. NEWYORK"></div>
+                <div class="form-group"><label>Book Code:</label><input type="text" name="book_code" required placeholder="e.g. 12/w/67"></div>
+                <div class="form-group"><label>Learning Area:</label><input type="text" name="learning_area" required placeholder="e.g. MATHEMATICS"></div>
+                <div class="form-group"><label>Publisher:</label><input type="text" name="publisher" required placeholder="e.g. MENTOR"></div>
+            </div>
+            <button type="submit" class="btn" style="width: 100%; margin-top: 20px;">Issue Textbook</button>
+        </form>
+    </div>
+
+    <!-- TAB 2: RETRIEVAL & CLEARANCE -->
+    <div id="return-tab" class="tab-content">
+        <div class="search-box">
+            <input type="text" id="searchQuery" placeholder="Search by Learner Name or Adm No...">
+            <button class="btn" onclick="searchLearner()">Search</button>
+        </div>
+        <div id="searchResults"></div>
+    </div>
+
+    <!-- TAB 3: REPORTS -->
+    <div id="reports-tab" class="tab-content">
+        <h3>Generate PDF Reports</h3>
+        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+            <a href="pdf_report.php?type=all" target="_blank" class="btn">Download All Issued Books Report</a>
+            <a href="pdf_report.php?type=returned" target="_blank" class="btn btn-success">Download Returned Books Report</a>
+            <a href="pdf_report.php?type=unreturned" target="_blank" class="btn btn-warning">Download Lost/Unreturned Report</a>
+        </div>
+        <hr>
+        <h3>Live Inventory Records</h3>
+        <table id="issuedTable">
+            <thead>
+                <tr>
+                    <th>Adm No</th>
+                    <th>Name</th>
+                    <th>Book Code</th>
+                    <th>Learning Area</th>
+                    <th>Issue Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    event.target.classList.add('active');
+    if(tabId === 'reports-tab') loadIssuedList();
+}
+
+// Handle Book Issuance Form Submit
+document.getElementById('issueForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    formData.append('action', 'issue');
+
+    fetch('api.php', { method: 'POST', body: formData })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        if(data.status === 'success') this.reset();
+    });
+});
+
+// Search Learner for Retrieval
+function searchLearner() {
+    const query = document.getElementById('searchQuery').value;
+    if(!query) return;
+
+    fetch(`api.php?action=search_learner&query=${encodeURIComponent(query)}`)
+    .then(res => res.json())
+    .then(res => {
+        const container = document.getElementById('searchResults');
+        if (res.data.length === 0) {
+            container.innerHTML = '<p>No records found.</p>';
+            return;
+        }
+
+        const learner = res.data[0];
+        let html = `<h4>Learner: ${learner.name} (${learner.adm_no}) - Grade ${learner.grade} ${learner.stream}</h4>`;
+        html += `<a href="pdf_report.php?type=individual&adm_no=${learner.adm_no}" target="_blank" class="btn btn-success" style="display:inline-block; margin-bottom:10px;">Download Individual Clearance Certificate PDF</a>`;
+        html += `<table><tr><th>Book Code</th><th>Learning Area</th><th>Publisher</th><th>Status</th><th>Actions</th></tr>`;
+
+        let hasUnreturned = false;
+
+        res.data.forEach(row => {
+            if(!row.record_id) return;
+            let statusBadge = '';
+            if(row.status === 'Returned') statusBadge = '<span class="badge badge-returned">Returned</span>';
+            else if(row.status === 'Cleared') statusBadge = '<span class="badge badge-cleared">Cleared (Paid)</span>';
+            else {
+                statusBadge = '<span class="badge badge-lost">Not Returned (Lost)</span>';
+                hasUnreturned = true;
+            }
+
+            html += `<tr>
+                <td>${row.book_code}</td>
+                <td>${row.learning_area}</td>
+                <td>${row.publisher}</td>
+                <td>${statusBadge}</td>
+                <td>`;
+            
+            if(row.status === 'Not Returned') {
+                html += `<button class="btn btn-success" onclick="updateStatus(${row.record_id}, 'Returned')">Mark Returned</button> `;
+                html += `<button class="btn btn-warning" onclick="updateStatus(${row.record_id}, 'Cleared')">Clear (Paid Lost Book)</button>`;
+            } else {
+                html += `N/A`;
+            }
+
+            html += `</td></tr>`;
+        });
+
+        html += `</table>`;
+        container.innerHTML = html;
+    });
+}
+
+function updateStatus(recordId, status) {
+    const formData = new FormData();
+    formData.append('action', 'update_status');
+    formData.append('record_id', recordId);
+    formData.append('status', status);
+
+    fetch('api.php', { method: 'POST', body: formData })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        searchLearner();
+    });
+}
+
+function loadIssuedList() {
+    fetch('api.php?action=fetch_issued_list')
+    .then(res => res.json())
+    .then(res => {
+        const tbody = document.querySelector('#issuedTable tbody');
+        tbody.innerHTML = '';
+        res.data.forEach(row => {
+            let badge = row.status === 'Returned' ? 'badge-returned' : (row.status === 'Cleared' ? 'badge-cleared' : 'badge-lost');
+            tbody.innerHTML += `<tr>
+                <td>${row.adm_no}</td>
+                <td>${row.name}</td>
+                <td>${row.book_code}</td>
+                <td>${row.learning_area}</td>
+                <td>${row.issue_date}</td>
+                <td><span class="badge ${badge}">${row.status}</span></td>
+            </tr>`;
+        });
+    });
+}
+</script>
+
+</body>
+</html>
